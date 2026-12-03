@@ -77,10 +77,10 @@
   /* ---------- 첫 화면 ---------- */
   .hero { padding: 72px 0 40px; text-align: center; overflow: hidden; }
   .eyebrow {
-    display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: var(--pill);
+    display: inline-block; max-width: 100%; padding: 8px 16px; border-radius: var(--pill); line-height: 1.5;
     background: #fff; border: 1px solid var(--line); font-size: 15px; font-weight: 600; color: var(--sub);
   }
-  .eyebrow b { color: var(--accent); }
+  .eyebrow b { color: var(--accent); white-space: nowrap; }
   .hero h1 {
     margin: 22px 0 0; font-size: clamp(56px, 11vw, 112px); line-height: 1.02; font-weight: 800; letter-spacing: -0.055em;
   }
