@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>시간의 방 — 할 일에 시간을, 마음에는 자유를.</title>
+<meta name="description" content="머릿속 할 일을 쏟아내면 AI가 하루 시간표로 정리해 드려요. 제안은 AI가, 승인은 내가." />
+<meta name="theme-color" content="#f6f5f2" />
+<link rel="icon" href="https://time-room.vercel.app/icon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<style>
+  :root {
+    /* 서비스(시간의 방) 색 */
+    --ink: #23262b;
+    --sub: #6b7078;
+    --line: #e4e2dc;
+    --paper: #f6f5f2;
+    --accent: #3b6fd6;
+    --accent-dark: #2c58b3;
+    --calm: #e8f0fb;
+    /* MZ 포인트 색 (파스텔 타일) */
+    --butter: #fff2b8;
+    --mint: #dcf4e6;
+    --lilac: #ebe5ff;
+    --peach: #ffe4d6;
+    --lime: #d9f36a;
+    --radius-xl: 36px;
+    --radius-lg: 28px;
+    --pill: 980px;
+    --font: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--font); font-size: 17px; line-height: 1.6;
+    letter-spacing: -0.01em; word-break: keep-all; overflow-wrap: break-word;
+    -webkit-font-smoothing: antialiased;
+  }
+  img { display: block; max-width: 100%; }
+  a { color: inherit; }
+  .wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
+
+  /* ---------- 버튼 (Apple식 알약 버튼) ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 56px; padding: 0 30px; border-radius: var(--pill);
+    font-size: 18px; font-weight: 700; text-decoration: none; letter-spacing: -0.02em;
+    transition: transform .15s ease, background-color .15s ease, box-shadow .15s ease;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 10px 28px -10px rgba(59,111,214,.7); }
+  .btn-primary:hover { background: var(--accent-dark); }
+  .btn-ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--line); }
+  .btn-ghost:hover { border-color: var(--ink); }
+  .btn-light { background: #fff; color: var(--ink); }
+  .btn-light:hover { background: var(--lime); }
+  .btn svg { width: 18px; height: 18px; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
+
+  /* ---------- 상단 바 ---------- */
+  .nav {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(246,245,242,.78); backdrop-filter: saturate(180%) blur(18px);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    border-bottom: 1px solid rgba(0,0,0,.05);
+  }
+  .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; text-decoration: none; letter-spacing: -0.03em; }
+  .logo img { width: 30px; height: 30px; border-radius: 9px; }
+  .nav-links { display: flex; align-items: center; gap: 26px; font-size: 15px; }
+  .nav-links a { text-decoration: none; color: var(--sub); font-weight: 500; }
+  .nav-links a:hover { color: var(--ink); }
+  .nav-links a.btn { color: #fff; }
+  .nav .btn { min-height: 40px; padding: 0 18px; font-size: 15px; box-shadow: none; }
+
+  /* ---------- 첫 화면 ---------- */
+  .hero { padding: 72px 0 40px; text-align: center; overflow: hidden; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: var(--pill);
+    background: #fff; border: 1px solid var(--line); font-size: 15px; font-weight: 600; color: var(--sub);
+  }
+  .eyebrow b { color: var(--accent); }
+  .hero h1 {
+    margin: 22px 0 0; font-size: clamp(56px, 11vw, 112px); line-height: 1.02; font-weight: 800; letter-spacing: -0.055em;
+  }
+  .hero h1 .hl { position: relative; white-space: nowrap; }
+  .hero h1 .hl::after {
+    content: ""; position: absolute; left: -2%; right: -2%; bottom: .08em; height: .28em;
+    background: var(--lime); z-index: -1; border-radius: 8px; transform: rotate(-1.2deg);
+  }
+  .hero .lead {
+    margin: 26px auto 0; max-width: 780px;
+    font-size: clamp(20px, 2.6vw, 26px); line-height: 1.5; font-weight: 600; color: var(--ink); letter-spacing: -0.03em;
+  }
+  .hero .lead span { color: var(--sub); font-weight: 500; }
+  .cta-row { margin-top: 34px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .hero .note { margin-top: 14px; font-size: 14px; color: var(--sub); }
+
+  /* 휴대폰 화면 3장 */
+  .phones { position: relative; margin: 56px auto 0; height: 600px; max-width: 900px; }
+  .phone {
+    position: absolute; top: 0; left: 50%; width: 270px;
+    border-radius: 44px; padding: 9px; background: #1b1d21;
+    box-shadow: 0 40px 80px -30px rgba(35,38,43,.45), inset 0 0 0 1.5px #3a3d43;
+  }
+  .phone img { border-radius: 36px; width: 100%; aspect-ratio: 390/844; object-fit: cover; object-position: top; background: var(--paper); }
+  .phone.p1 { transform: translateX(-50%) translateX(-250px) translateY(60px) rotate(-7deg); }
+  .phone.p2 { transform: translateX(-50%); z-index: 2; }
+  .phone.p3 { transform: translateX(-50%) translateX(250px) translateY(60px) rotate(7deg); }
+  .sticker {
+    position: absolute; z-index: 3; padding: 10px 16px; border-radius: var(--pill);
+    font-weight: 700; font-size: 15px; white-space: nowrap; box-shadow: 0 12px 30px -12px rgba(0,0,0,.25);
+    border: 1.5px solid var(--ink);
+  }
+  .s1 { background: var(--butter); left: 4%; top: 30px; transform: rotate(-6deg); }
+  .s2 { background: var(--lime); right: 6%; top: 8px; transform: rotate(5deg); }
+  .s3 { background: #fff; left: 50%; bottom: 20px; transform: translateX(-50%) rotate(-2deg); }
+
+  /* ---------- 섹션 공통 ---------- */
+  section { padding: 96px 0; }
+  .kicker { font-size: 15px; font-weight: 700; color: var(--accent); letter-spacing: 0; }
+  .sec-title { margin: 10px 0 0; font-size: clamp(34px, 5.4vw, 60px); line-height: 1.12; font-weight: 800; letter-spacing: -0.045em; }
+  .sec-desc { margin: 16px 0 0; font-size: clamp(18px, 2vw, 21px); color: var(--sub); max-width: 640px; }
+  .center { text-align: center; }
+  .center .sec-desc { margin-inline: auto; }
+
+  /* ---------- 벤토 그리드 ---------- */
+  .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-top: 48px; }
+  .tile {
+    position: relative; overflow: hidden; background: #fff; border-radius: var(--radius-xl);
+    padding: 32px; min-height: 220px; display: flex; flex-direction: column;
+  }
+  .tile h3 { margin: 0; font-size: clamp(22px, 2.4vw, 28px); line-height: 1.28; font-weight: 800; letter-spacing: -0.04em; }
+  .tile p { margin: 10px 0 0; color: var(--sub); font-size: 17px; }
+  .tile .emoji { font-size: 40px; line-height: 1; margin-bottom: 18px; }
+  .c2 { grid-column: span 2; } .c3 { grid-column: span 3; } .c4 { grid-column: span 4; } .c6 { grid-column: span 6; }
+  .bg-butter { background: var(--butter); } .bg-mint { background: var(--mint); }
+  .bg-lilac { background: var(--lilac); } .bg-peach { background: var(--peach); }
+  .bg-calm { background: var(--calm); } .bg-ink { background: var(--ink); color: #fff; }
+  .bg-ink p { color: #b9bdc4; }
+
+  /* 고민 타일 */
+  .tile .quote { color: var(--ink); font-size: clamp(22px, 2.6vw, 30px); font-weight: 800; letter-spacing: -0.04em; line-height: 1.3; margin: 0; }
+  .quote-by { margin-top: auto; padding-top: 18px; font-size: 15px; color: var(--sub); font-weight: 600; }
+
+  /* ---------- 사용 순서 (핵심 기능) ---------- */
+  .steps { display: grid; gap: 16px; margin-top: 48px; }
+  .step {
+    display: grid; grid-template-columns: 1.1fr .9fr; gap: 24px; align-items: center;
+    border-radius: 44px; padding: 48px 56px 0; overflow: hidden; min-height: 520px;
+  }
+  .step .num {
+    display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px;
+    border-radius: 50%; background: var(--ink); color: #fff; font-weight: 800; font-size: 20px;
+  }
+  .step h3 { margin: 22px 0 0; font-size: clamp(30px, 4vw, 48px); line-height: 1.15; font-weight: 800; letter-spacing: -0.045em; }
+  .step p { margin: 16px 0 0; font-size: clamp(17px, 1.8vw, 20px); color: #4a4e55; max-width: 460px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; padding-bottom: 48px; }
+  .chip { padding: 8px 14px; border-radius: var(--pill); background: rgba(255,255,255,.75); font-size: 15px; font-weight: 600; border: 1px solid rgba(0,0,0,.06); }
+  .step .shot { align-self: end; display: flex; justify-content: center; }
+  .step .shot .phone { position: relative; left: auto; transform: none; width: 300px; border-radius: 44px 44px 0 0; padding-bottom: 0; }
+  .step .shot .phone img { border-radius: 36px 36px 0 0; aspect-ratio: 390/620; }
+  .step.rev { grid-template-columns: .9fr 1.1fr; }
+  .step.rev .shot { order: -1; }
+
+  /* ---------- 더 있는 기능 ---------- */
+  .mini-shot { margin: 24px -32px -32px; height: 300px; overflow: hidden; border-top: 1px solid var(--line); }
+  .mini-shot { background: var(--paper); display: flex; justify-content: center; }
+  .mini-shot img { width: min(400px, 100%); height: auto; margin-top: -70px; align-self: flex-start; }
+  .score { display: flex; align-items: baseline; gap: 10px; margin-top: auto; padding-top: 18px; }
+  .score b { font-size: 64px; line-height: 1; letter-spacing: -0.05em; }
+  .score span { color: var(--sub); font-weight: 600; }
+  .bar { height: 10px; border-radius: 99px; background: rgba(0,0,0,.08); margin-top: 12px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 70%; background: var(--accent); border-radius: 99px; }
+  .bar.after i { width: 40%; background: #4fb47f; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 18px; }
+  .pills span { padding: 8px 14px; border-radius: var(--pill); background: #fff; font-size: 15px; font-weight: 700; }
+  .bubble { margin-top: auto; padding-top: 18px; display: grid; gap: 8px; }
+  .bubble span { justify-self: start; padding: 10px 14px; border-radius: 18px 18px 18px 4px; background: #fff; font-size: 15px; font-weight: 600; max-width: 92%; }
+  .bubble span.me { justify-self: end; background: var(--accent); color: #fff; border-radius: 18px 18px 4px 18px; }
+
+  /* ---------- 마지막 CTA ---------- */
+  .final { padding: 40px 0 96px; }
+  .final-card {
+    background: var(--ink); color: #fff; border-radius: 48px; padding: 88px 32px; text-align: center; position: relative; overflow: hidden;
+  }
+  .final-card h2 { margin: 0; font-size: clamp(36px, 6vw, 68px); line-height: 1.12; font-weight: 800; letter-spacing: -0.05em; }
+  .final-card p { margin: 18px auto 0; color: #b9bdc4; font-size: clamp(18px, 2vw, 21px); max-width: 560px; }
+  .final-card .cta-row { margin-top: 36px; }
+  .final-card .tiny { margin-top: 16px; font-size: 14px; color: #8d929a; }
+  .final-card::before, .final-card::after {
+    content: ""; position: absolute; border-radius: 50%; filter: blur(10px); opacity: .5;
+  }
+  .final-card::before { width: 260px; height: 260px; background: var(--accent); left: -80px; top: -80px; }
+  .final-card::after { width: 200px; height: 200px; background: var(--lime); right: -60px; bottom: -70px; opacity: .35; }
+  .final-card > * { position: relative; z-index: 1; }
+
+  footer { padding: 28px 0 48px; color: var(--sub); font-size: 14px; border-top: 1px solid var(--line); }
+  footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+  /* 휴대폰용 하단 고정 버튼 */
+  .mobile-cta {
+    position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 30; display: none;
+    transform: translateY(140%); visibility: hidden; transition: transform .3s ease, visibility .3s;
+  }
+  .mobile-cta .btn { width: 100%; min-height: 58px; }
+  .mobile-cta.show { transform: none; visibility: visible; }
+
+  /* 등장 애니메이션 */
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+  }
+
+  /* ---------- 태블릿 ---------- */
+  @media (max-width: 960px) {
+    .bento { grid-template-columns: repeat(2, 1fr); }
+    .c2, .c3, .c4 { grid-column: span 1; }
+    .c6, .wide-m { grid-column: span 2; }
+    .step, .step.rev { grid-template-columns: 1fr; padding: 40px 32px 0; min-height: 0; }
+    .step.rev .shot { order: 0; }
+    .chips { padding-bottom: 8px; }
+    .phones { height: 520px; }
+    .phone { width: 230px; }
+    .phone.p1 { transform: translateX(-50%) translateX(-200px) translateY(50px) rotate(-7deg); }
+    .phone.p3 { transform: translateX(-50%) translateX(200px) translateY(50px) rotate(7deg); }
+  }
+  /* ---------- 휴대폰 ---------- */
+  @media (max-width: 640px) {
+    body { font-size: 17px; }
+    .wrap { width: calc(100% - 32px); }
+    .nav-links a { display: none; }
+    .hero { padding: 48px 0 24px; }
+    .hero .lead { font-size: 20px; }
+    .cta-row { flex-direction: column; align-items: stretch; max-width: 360px; margin-inline: auto; }
+    .btn { min-height: 58px; font-size: 18px; }
+    .phones { height: 440px; margin-top: 44px; }
+    .phone { width: 200px; border-radius: 34px; padding: 7px; }
+    .phone img { border-radius: 28px; }
+    .phone.p1 { transform: translateX(-50%) translateX(-118px) translateY(56px) rotate(-8deg) scale(.82); }
+    .phone.p3 { transform: translateX(-50%) translateX(118px) translateY(56px) rotate(8deg) scale(.82); }
+    .sticker { font-size: 13px; padding: 8px 12px; }
+    .s1 { left: 0; top: 4px; } .s2 { right: 0; top: -10px; }
+    section { padding: 72px 0; }
+    .bento { grid-template-columns: 1fr; gap: 12px; margin-top: 36px; }
+    .c2, .c3, .c4, .c6, .wide-m { grid-column: span 1; }
+    .tile { padding: 26px; min-height: 0; border-radius: 30px; }
+    .mini-shot { margin: 20px -26px -26px; height: 260px; }
+    .step, .step.rev { padding: 32px 24px 0; border-radius: 32px; gap: 8px; }
+    .step .shot .phone { width: 240px; }
+    .final-card { padding: 64px 22px; border-radius: 36px; }
+    .mobile-cta { display: block; }
+    footer { padding-bottom: 110px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="시간의 방 처음으로">
+      <img src="https://time-room.vercel.app/icon-192.png" alt="" />시간의 방
+    </a>
+    <nav class="nav-links" aria-label="페이지 안내">
+      <a href="#who">이런 분께</a>
+      <a href="#how">사용 순서</a>
+      <a href="#more">더 보기</a>
+      <a class="btn btn-primary" href="https://time-room.vercel.app">사용해 보기</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <!-- 1. 첫 화면 -->
+  <section class="hero">
+    <div class="wrap">
+      <span class="eyebrow">🗂️ <b>AI 하루 시간표</b> · 제안은 AI가, 승인은 내가</span>
+      <h1><span class="hl">시간의 방</span></h1>
+      <p class="lead">머릿속 할 일을 떠오르는 대로 쏟아내면,<br />AI가 오늘의 시간표로 바꿔 줘서 <span>‘뭐부터 하지?’ 고민 없이</span> 바로 시작할 수 있어요.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://time-room.vercel.app">
+          서비스 사용해 보기
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7 4l6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="btn btn-ghost" href="#how">어떻게 쓰나요?</a>
+      </div>
+      <p class="note">카카오 로그인으로 바로 시작 · 휴대폰에서도 그대로</p>
+
+      <div class="phones" aria-label="시간의 방 대표 화면">
+        <span class="sticker s1">🎤 말로 해도 OK</span>
+        <span class="sticker s2">💡 이유까지 알려줘요</span>
+        <div class="phone p1"><img src="screens/dump.png" alt="오늘 할 일을 자유롭게 적는 쏟아내기 화면" /></div>
+        <div class="phone p2"><img src="screens/proposal.png" alt="AI가 제안한 오늘 시간표를 고치고 승인하는 화면" /></div>
+        <div class="phone p3"><img src="screens/focus.png" alt="지금 이 일 하나에 집중하는 타이머 화면" /></div>
+        <span class="sticker s3">✅ 승인 전엔 아무것도 확정 안 돼요</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 대상 사용자와 문제 -->
+  <section id="who">
+    <div class="wrap">
+      <div class="reveal">
+        <div class="kicker">이런 분께 딱</div>
+        <h2 class="sec-title">할 일은 많은데,<br />언제 할지는 아무도 안 정해 줬잖아요.</h2>
+        <p class="sec-desc">과제·보고서·상담 준비·장보기까지. 목록은 길어지는데 시작은 안 되고, 마음만 바빠지는 날을 위한 서비스예요.</p>
+      </div>
+      <div class="bento">
+        <div class="tile c2 bg-butter reveal">
+          <p class="quote">“아침부터 머리가 꽉 차서 뭐부터 할지 모르겠어요.”</p>
+          <div class="quote-by">😵‍💫 해야 할 게 너무 많은 날</div>
+        </div>
+        <div class="tile c2 bg-lilac reveal">
+          <p class="quote">“투두 리스트는 있는데 ‘언제’ 할지가 없어요.”</p>
+          <div class="quote-by">📝 목록만 길어지는 사람</div>
+        </div>
+        <div class="tile c2 bg-peach reveal">
+          <p class="quote">“계획 세우다가 하루가 다 가요.”</p>
+          <div class="quote-by">🌀 계획 짜기가 더 힘든 사람</div>
+        </div>
+        <div class="tile c6 bg-ink reveal" style="min-height:0">
+          <h3>시간의 방은 할 일 목록을 <span style="color:var(--lime)">‘시간이 정해진 하루’</span>로 바꿔 줘요.</h3>
+          <p>다른 일은 정해진 시간에 있으니, 지금은 눈앞의 한 가지만 하면 돼요. 할 일에 시간을, 마음에는 자유를.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 핵심 기능: 사용 순서대로 -->
+  <section id="how">
+    <div class="wrap">
+      <div class="center reveal">
+        <div class="kicker">사용 순서</div>
+        <h2 class="sec-title">세 단계면 하루가 정리돼요</h2>
+        <p class="sec-desc">처음 들어와서 실제로 하는 순서 그대로 보여 드릴게요.</p>
+      </div>
+
+      <div class="steps">
+        <article class="step bg-butter reveal">
+          <div>
+            <span class="num">1</span>
+            <h3>쏟아내기<br />정리 안 해도 돼요</h3>
+            <p>떠오르는 대로 적거나 🎤 말로 하면 끝. AI가 할 일마다 <b>중요도·걸리는 시간·마감</b>을 붙여 카드로 정리해 줘요. 틀린 곳만 톡톡 고치면 돼요.</p>
+            <div class="chips"><span class="chip">✍️ 글로 입력</span><span class="chip">🎤 말로 입력</span><span class="chip">🗂️ 자동 정리</span></div>
+          </div>
+          <div class="shot"><div class="phone"><img src="screens/tasks.png" alt="AI가 할 일을 중요도·시간·마감별 카드로 정리한 화면" /></div></div>
+        </article>
+
+        <article class="step rev bg-calm reveal">
+          <div class="shot"><div class="phone"><img src="screens/proposal.png" alt="AI 시간표 제안 화면. 블록마다 이유가 적혀 있고 순서와 길이를 바꿀 수 있다" /></div></div>
+          <div>
+            <span class="num">2</span>
+            <h3>AI가 시간표 제안,<br />확정은 내가</h3>
+            <p>마감이 급한 일부터, 점심 같은 고정 일정은 피해서 하루를 짜 줘요. 칸마다 <b>💡 왜 이 시간인지</b> 이유가 붙어 있고, ▲▼ 순서·±15분·빼기로 고친 뒤 <b>승인해야만</b> 확정돼요.</p>
+            <div class="chips"><span class="chip">💡 배치 이유</span><span class="chip">↕️ 순서·길이 조절</span><span class="chip">✅ 내가 승인</span></div>
+          </div>
+        </article>
+
+        <article class="step bg-mint reveal">
+          <div>
+            <span class="num">3</span>
+            <h3>지금은<br />이 일 하나만</h3>
+            <p>시간이 되면 ▶ 버튼 하나로 타이머 시작. “다른 일은 13시에 있어요. 지금은 이 일만.” 시간이 모자라면 <b>계획 바꾸기</b>로 대안을 받아요.</p>
+            <div class="chips"><span class="chip">⏱️ 한 번에 / 뽀모도로</span><span class="chip">🔁 계획 바꾸기</span><span class="chip">🏁 완료 체크</span></div>
+          </div>
+          <div class="shot"><div class="phone"><img src="screens/focus.png" alt="남은 시간을 원형으로 보여 주는 집중 타이머 화면" /></div></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 더 있는 기능 (벤토) -->
+  <section id="more">
+    <div class="wrap">
+      <div class="reveal">
+        <div class="kicker">작지만 든든한 것들</div>
+        <h2 class="sec-title">마음까지 챙기는 시간표</h2>
+      </div>
+      <div class="bento">
+        <div class="tile c3 bg-lilac reveal">
+          <h3>하루를 마음 점수로 열고 닫아요</h3>
+          <p>아침·저녁에 0~10으로 지금 마음을 찍어 두면, 하루 사이 얼마나 가벼워졌는지 보여요.</p>
+          <div class="score"><b>7 → 4</b><span>아침 → 저녁</span></div>
+          <div class="bar"><i></i></div>
+          <div class="bar after"><i></i></div>
+        </div>
+        <div class="tile c3 bg-peach reveal">
+          <h3>마음 무거운 날엔<br />가볍게 짜 줘요</h3>
+          <p>아침 마음 점수가 7 이상이면, 시간표를 받기 전에 먼저 물어봐요.</p>
+          <div class="pills"><span>🪶 가볍게 짜기</span><span>📅 평소대로</span></div>
+        </div>
+        <div class="tile c4 reveal">
+          <h3>시간의 방: 목록 · 시계 · 캘린더</h3>
+          <p>오늘 할 일을 한눈에. 지난 날의 완료·집중 시간·회고 한 줄까지 달력에 쌓여요.</p>
+          <div class="mini-shot"><img src="screens/calendar.png" alt="한 달 기록을 보여 주는 캘린더 화면" /></div>
+        </div>
+        <div class="tile c2 bg-calm reveal">
+          <h3>막히면 대화하기</h3>
+          <p>오늘 시간표를 아는 AI에게 바로 물어봐요.</p>
+          <div class="bubble">
+            <span class="me">뭐부터 뺄까?</span>
+            <span>오늘은 장보기를 내일로 미뤄도 괜찮아요 🙂</span>
+          </div>
+        </div>
+        <div class="tile c3 bg-ink reveal">
+          <div class="emoji">🔒</div>
+          <h3>AI는 제안만, 확정은 언제나 나</h3>
+          <p>이름·이메일은 AI에 보내지 않아요. 내 기록은 나만 볼 수 있고, 설정에서 언제든 전부 지울 수 있어요.</p>
+        </div>
+        <div class="tile c3 bg-butter reveal">
+          <div class="emoji">📱</div>
+          <h3>카카오로 시작, 어디서나 이어서</h3>
+          <p>로그인하면 휴대폰에서 쓰다가 노트북에서 열어도 내 하루가 그대로 있어요.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 마지막 행동 유도 -->
+  <section class="final">
+    <div class="wrap">
+      <div class="final-card reveal">
+        <h2>오늘 머릿속,<br />한 번 쏟아내 볼까요?</h2>
+        <p>할 일을 적는 데 1분. 나머지는 시간의 방이 시간표로 바꿔 드릴게요.</p>
+        <div class="cta-row">
+          <a class="btn btn-light" href="https://time-room.vercel.app">
+            서비스 사용해 보기
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7 4l6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+        <p class="tiny">time-room.vercel.app</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 시간의 방 · 할 일에 시간을, 마음에는 자유를.</span>
+    <span>마음 점수는 스스로 매기는 숫자일 뿐, 의료적 진단이 아니에요.</span>
+  </div>
+</footer>
+
+<div class="mobile-cta" id="mobileCta">
+  <a class="btn btn-primary" href="https://time-room.vercel.app">서비스 사용해 보기 →</a>
+</div>
+
+<script>
+  // 스크롤하면 부드럽게 나타나기
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+
+  // 휴대폰: 첫 화면 버튼이 안 보이면 아래쪽 고정 버튼 보이기 (마지막 버튼 영역에선 숨김)
+  const cta = document.getElementById("mobileCta");
+  const heroBtns = document.querySelector(".hero .cta-row");
+  const finalCard = document.querySelector(".final-card");
+  let heroVisible = true, finalVisible = false;
+  const update = () => cta.classList.toggle("show", !heroVisible && !finalVisible);
+  new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; update(); }).observe(heroBtns);
+  new IntersectionObserver(([e]) => { finalVisible = e.isIntersecting; update(); }).observe(finalCard);
+</script>
+</body>
+</html>
